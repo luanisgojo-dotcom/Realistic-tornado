@@ -171,7 +171,7 @@ final class Tornado {
 			double hor = Math.sqrt(v.x * v.x + v.z * v.z);
 			double cap = hor > 1.4 ? 1.4 / hor : 1.0;
 			e.setVelocity(v.x * cap, Math.min(v.y, 0.9), v.z * cap);
-			e.velocityModified = true;
+			e.velocityDirty = true;
 			// Being thrown around the funnel is not a fall. Clear fall distance while inside its reach.
 			e.fallDistance = 0;
 
