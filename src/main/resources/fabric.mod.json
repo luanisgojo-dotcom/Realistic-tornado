@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "realistic-tornadoes",
+	"version": "${version}",
+	"name": "Realistic Tornadoes",
+	"description": "Tornadoes form in thunderstorms, rated EF0 to EF5. They spin, grow, peak and dissipate, pull in mobs and items, strip weak blocks and hurt anything caught outside. Tuned for phones.",
+	"authors": [],
+	"contact": {},
+	"license": "CC0-1.0",
+	"icon": "assets/realistic-tornadoes/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.realistictornadoes.RealisticTornadoes"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}
