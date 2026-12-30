@@ -1,0 +1,57 @@
+# Temporary: prints exact 1.21.11 Yarn signatures from the Gradle cache so the renderer code can be written against them.
+name: api-dump
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  dump:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: Resolve Minecraft and Fabric jars
+        run: |
+          chmod +x ./gradlew
+          ./gradlew compileJava --no-daemon
+      - name: Dump API signatures
+        run: |
+          find "$HOME/.gradle" -name '*.jar' > /tmp/jars.txt
+          : > /tmp/index.txt
+          while read -r j; do
+            unzip -Z1 "$j" 2>/dev/null | grep -E '\.class$' | sed "s|^|$j::|" >> /tmp/index.txt
+          done < /tmp/jars.txt
+          echo "indexed jars: $(wc -l < /tmp/jars.txt)"
+          CLASSES=(
+            'net/minecraft/client/render/entity/EntityRenderer'
+            'net/minecraft/client/render/entity/EntityRendererFactory'
+            'net/minecraft/client/render/entity/EntityRendererFactory$Context'
+            'net/minecraft/client/render/entity/state/EntityRenderState'
+            'net/minecraft/client/render/VertexConsumer'
+            'net/minecraft/client/render/VertexConsumerProvider'
+            'net/minecraft/client/render/RenderLayer'
+            'net/minecraft/client/render/RenderLayers'
+            'net/minecraft/client/render/OrderedRenderCommandQueue'
+            'net/minecraft/client/util/math/MatrixStack'
+            'net/minecraft/entity/EntityType$Builder'
+            'net/minecraft/entity/data/DataTracker$Builder'
+            'net/minecraft/entity/data/DataTracker'
+            'net/minecraft/entity/data/TrackedDataHandlerRegistry'
+            'net/minecraft/entity/LightningEntity'
+            'net/fabricmc/fabric/api/client/rendering/v1/EntityRendererRegistry'
+            'net/fabricmc/fabric/api/client/rendering/v1/world/WorldRenderEvents'
+          )
+          for c in "${CLASSES[@]}"; do
+            line=$(grep -F "::$c.class" /tmp/index.txt | grep -i -m1 'minecraft\|yarn' || true)
+            [ -z "$line" ] && line=$(grep -F "::$c.class" /tmp/index.txt | head -1 || true)
+            if [ -z "$line" ]; then echo "### MISSING $c"; continue; fi
+            jar="${line%%::*}"
+            echo "### $c   [$(basename "$jar")]"
+            javap -p -cp "$jar" "$(echo "$c" | tr / .)" 2>&1 | grep -v 'Compiled from'
+            echo
+          done
+          echo "### Entity (filtered)"
+          line=$(grep -F "::net/minecraft/entity/Entity.class" /tmp/index.txt | grep -i -m1 'minecraft\|yarn' || true)
+          javap -p -cp "${line%%::*}" net.minecraft.entity.Entity 2>&1 | grep -E 'velocity|Velocity|initDataTracker|Custom|fallDistance|isSkyVisible|DataTracker|getWorld|age|hurt|damage' || true
